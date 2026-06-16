@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudBox — Premium File Storage</title>
+  <meta name="description" content="Secure, fast, and gorgeous multi-file upload dashboard backed by MongoDB GridFS.">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================
+       DESIGN SYSTEM - TOKENS & RESET
+       ============================================ */
+    :root {
+      --bg-darkest: #05070f;
+      --bg-darker: #0b0f19;
+      --bg-card: rgba(17, 24, 39, 0.7);
+      --bg-card-hover: rgba(31, 41, 55, 0.85);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(99, 102, 241, 0.4);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-dark: #6b7280;
+
+      /* Brand Gradients */
+      --primary-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-amber: #f59e0b;
+
+      /* Shadows & Glows */
+      --glow-indigo: 0 0 30px rgba(99, 102, 241, 0.25);
+      --glow-rose: 0 0 30px rgba(244, 63, 94, 0.25);
+      --shadow-premium: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 24px;
+      --radius-circle: 50%;
+
+      --font-display: 'Outfit', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg-darkest);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient background glows */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -10%;
+      left: -10%;
+      width: 50vw;
+      height: 50vw;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -10%;
+      right: -10%;
+      width: 50vw;
+      height: 50vw;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.1) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-darkest);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* ============================================
+       LAYOUT & UTILITIES
+       ============================================ */
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 24px;
+      position: relative;
+      z-index: 1;
+      flex: 1;
+    }
+
+    /* Glassmorphism class */
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-premium);
+      transition: var(--transition);
+    }
+
+    /* ============================================
+       HEADER
+       ============================================ */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 40px;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--primary-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--glow-indigo);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .logo-icon::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.2), transparent);
+    }
+
+    .logo-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: white;
+    }
+
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(to right, #ffffff, #d8b4fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text span {
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 900;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .badge-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-emerald);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.1);
+    }
+
+    .badge-status .status-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--accent-emerald);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent-emerald);
+      animation: pulse-green 2s infinite;
+    }
+
+    @keyframes pulse-green {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* ============================================
+       AUTH UI STYLES
+       ============================================ */
+    #auth-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(99, 102, 241, 0.08);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #818cf8;
+    }
+
+    .user-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: white;
+      font-family: var(--font-display);
+    }
+
+    .auth-btn {
+      padding: 8px 18px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font-body);
+      cursor: pointer;
+      transition: var(--transition);
+      border: none;
+    }
+
+    .auth-btn-login {
+      background: var(--primary-gradient);
+      color: white;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
+    }
+
+    .auth-btn-login:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--glow-indigo);
+    }
+
+    .auth-btn-logout {
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.2);
+      color: var(--accent-rose);
+    }
+
+    .auth-btn-logout:hover {
+      background: rgba(244, 63, 94, 0.2);
+    }
+
+    /* Auth Modal */
+    .auth-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(12px);
+      z-index: 3000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition);
+    }
+
+    .auth-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .auth-card {
+      width: 420px;
+      max-width: 95vw;
+      background: #111827;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 40px 36px;
+      box-shadow: var(--shadow-premium);
+      transform: translateY(20px) scale(0.95);
+      transition: var(--transition);
+    }
+
+    .auth-overlay.active .auth-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .auth-card-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .auth-card-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-md);
+      background: var(--primary-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      box-shadow: var(--glow-indigo);
+    }
+
+    .auth-card-icon svg {
+      width: 26px;
+      height: 26px;
+      fill: white;
+    }
+
+    .auth-card-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .auth-card-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .auth-field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .auth-field input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 14px;
+      color: var(--text-main);
+      font-family: var(--font-body);
+      transition: var(--transition);
+    }
+
+    .auth-field input:focus {
+      outline: none;
+      border-color: #6366f1;
+      background: rgba(255, 255, 255, 0.07);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .auth-submit-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary-gradient);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
+      margin-top: 4px;
+    }
+
+    .auth-submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: var(--glow-indigo);
+    }
+
+    .auth-submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .auth-toggle {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .auth-toggle a {
+      color: #818cf8;
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .auth-toggle a:hover {
+      text-decoration: underline;
+    }
+
+    .auth-error {
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--accent-rose);
+      display: none;
+    }
+
+    .auth-close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .auth-close-btn:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    .auth-close-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--text-muted);
+    }
+
+    /* ============================================
+       MAIN DASHBOARD GRID
+       ============================================ */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ============================================
+       LEFT COL: UPLOADER PANEL
+       ============================================ */
+    .uploader-panel {
+      padding: 28px;
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .panel-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    /* Login required notice */
+    .login-notice {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: var(--accent-amber);
+    }
+
+    .login-notice svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--accent-amber);
+      flex-shrink: 0;
+    }
+
+    .login-notice a {
+      color: #fbbf24;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Drag and Drop Zone */
+    .dropzone-container {
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.01);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: #6366f1;
+      background: rgba(99, 102, 241, 0.03);
+      box-shadow: var(--glow-indigo);
+    }
+
+    .dropzone.dragover {
+      transform: scale(0.98);
+    }
+
+    .dropzone.disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .dropzone-icon-wrapper {
+      width: 60px;
+      height: 60px;
+      border-radius: var(--radius-circle);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      transition: var(--transition);
+    }
+
+    .dropzone:hover .dropzone-icon-wrapper {
+      background: var(--primary-gradient);
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+      border-color: transparent;
+    }
+
+    .dropzone-icon-wrapper svg {
+      width: 24px;
+      height: 24px;
+      fill: var(--text-muted);
+      transition: var(--transition);
+    }
+
+    .dropzone:hover .dropzone-icon-wrapper svg {
+      fill: white;
+    }
+
+    .dropzone-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .dropzone-hint {
+      font-size: 12px;
+      color: var(--text-dark);
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    /* Active Upload Queue */
+    .queue-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .queue-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      animation: slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .queue-item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .queue-item-name-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .queue-item-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .queue-item-icon svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--text-muted);
+    }
+
+    .queue-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-item-size {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .queue-item-cancel {
+      cursor: pointer;
+      background: none;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border-radius: 4px;
+      transition: var(--transition);
+    }
+
+    .queue-item-cancel:hover {
+      background: rgba(244, 63, 94, 0.15);
+    }
+
+    .queue-item-cancel svg {
+      width: 12px;
+      height: 12px;
+      fill: var(--text-muted);
+      transition: var(--transition);
+    }
+
+    .queue-item-cancel:hover svg {
+      fill: var(--accent-rose);
+    }
+
+    /* Progress block */
+    .progress-bar-container {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--primary-gradient);
+      width: 0%;
+      transition: width 0.1s linear;
+      border-radius: 20px;
+    }
+
+    .progress-status {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-dark);
+    }
+
+    .progress-percent {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Upload Trigger Button */
+    .upload-action-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--primary-gradient);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: var(--transition);
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
+    }
+
+    .upload-action-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: var(--glow-indigo);
+    }
+
+    .upload-action-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .upload-action-btn:disabled {
+      opacity: 0.5;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dark);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* ============================================
+       RIGHT COL: STORAGE PANEL
+       ============================================ */
+    .storage-panel {
+      padding: 28px;
+      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .storage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .storage-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      max-width: 220px;
+      width: 100%;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px 8px 36px;
+      font-size: 13px;
+      color: var(--text-main);
+      font-family: var(--font-body);
+      transition: var(--transition);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: #6366f1;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .search-icon svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--text-dark);
+    }
+
+    /* Filter Chips */
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .filter-chip:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .filter-chip.active {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: rgba(99, 102, 241, 0.4);
+      color: #818cf8;
+    }
+
+    /* File grid and list representations */
+    .files-grid-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    .files-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+      align-content: start;
+    }
+
+    .file-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      height: 200px;
+      position: relative;
+      transition: var(--transition);
+      animation: card-appear 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    @keyframes card-appear {
+      from { opacity: 0; transform: scale(0.95) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .file-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.1);
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Preview section inside file card */
+    .file-card-preview {
+      flex: 1;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.02);
+      position: relative;
+      cursor: pointer;
+    }
+
+    .file-card-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .file-icon-lg {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .file-icon-lg svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    /* Card content description */
+    .file-card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .file-card-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .file-card-name:hover {
+      color: #818cf8;
+      text-decoration: underline;
+    }
+
+    .file-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .file-card-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Actions panel in file card */
+    .file-card-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .action-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .action-btn svg {
+      width: 13px;
+      height: 13px;
+      fill: var(--text-muted);
+    }
+
+    .action-btn:hover svg {
+      fill: var(--text-main);
+    }
+
+    .action-btn.btn-delete:hover {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.25);
+    }
+
+    .action-btn.btn-delete:hover svg {
+      fill: var(--accent-rose);
+    }
+
+    /* Empty state display */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-icon-wrapper {
+      width: 80px;
+      height: 80px;
+      border-radius: var(--radius-circle);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      color: var(--text-dark);
+    }
+
+    .empty-icon-wrapper svg {
+      width: 36px;
+      height: 36px;
+      fill: currentColor;
+    }
+
+    .empty-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .empty-desc {
+      font-size: 13px;
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    /* Loading state display */
+    .loading-overlay {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 80px 20px;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(255, 255, 255, 0.05);
+      border-top-color: #6366f1;
+      border-radius: var(--radius-circle);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ============================================
+       TOAST NOTIFICATIONS
+       ============================================ */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      background: #111827;
+      border-left: 4px solid #6366f1;
+      padding: 14px 20px;
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      min-width: 280px;
+      max-width: 400px;
+      transform: translateX(120%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast.visible {
+      transform: translateX(0);
+    }
+
+    .toast-success {
+      border-left-color: var(--accent-emerald);
+    }
+
+    .toast-error {
+      border-left-color: var(--accent-rose);
+    }
+
+    .toast-warning {
+      border-left-color: var(--accent-amber);
+    }
+
+    /* ============================================
+       PREVIEW MODAL
+       ============================================ */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition);
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      max-width: 90%;
+      max-height: 90%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transform: scale(0.9);
+      transition: var(--transition);
+      box-shadow: var(--shadow-premium);
+    }
+
+    .modal-overlay.active .modal-content {
+      transform: scale(1);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: -40px;
+      right: 0;
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-family: var(--font-display);
+    }
+
+    .modal-close svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .modal-media-wrapper {
+      max-width: 80vw;
+      max-height: 70vh;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-media-wrapper img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .modal-media-wrapper iframe {
+      width: 70vw;
+      height: 60vh;
+      border: none;
+      background: white;
+    }
+
+    .modal-file-info {
+      padding: 12px 8px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-filename {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .modal-filesize {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ============================================
+       RESPONSIVE ADJUSTMENTS
+       ============================================ */
+    @media (max-width: 600px) {
+      .header-right {
+        gap: 8px;
+      }
+      .badge-status {
+        display: none;
+      }
+      .storage-controls {
+        width: 100%;
+      }
+      .search-box {
+        max-width: 100%;
+      }
+      .filter-chips {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-overlay" id="profile-overlay">
+    <div class="auth-card" style="position: relative; max-width: 400px;">
+      <button class="auth-close-btn" id="profile-close-btn">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+      <div class="auth-card-header" style="margin-bottom: 24px;">
+        <div class="auth-card-icon" style="background: var(--primary-gradient);">
+          <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        </div>
+        <h2 class="auth-card-title">User Information</h2>
+        <p class="auth-card-subtitle">Your CloudBox account details</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px; font-family: var(--font-body); font-size: 14px;">
+        <div style="display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+          <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px;">Full Name</span>
+          <span id="profile-name" style="font-weight: 600; color: var(--text-main); font-size: 16px;">-</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+          <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px;">Email Address</span>
+          <span id="profile-email" style="color: var(--text-main); font-weight: 500;">-</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 4px;">
+          <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px;">Member Since</span>
+          <span id="profile-joined" style="color: var(--text-muted); font-weight: 500;">-</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="logo-container">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3zM8 13h2.55v3h2.9v-3H16l-4-4z"/>
+          </svg>
+        </div>
+        <div class="logo-text">Cloud<span>Box</span></div>
+      </div>
+      <div class="header-right">
+        <div class="badge-status">
+          <span class="status-dot"></span>
+          API Connected
+        </div>
+        <!-- Auth section: dynamically updated -->
+        <div id="auth-section">
+          <button class="auth-btn auth-btn-login" id="header-login-btn">Login</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- DASHBOARD GRID -->
+    <div class="dashboard-grid">
+      
+      <!-- LEFT COL: UPLOADER -->
+      <div class="uploader-panel glass-card">
+        <h2 class="panel-title">Upload Storage</h2>
+        <p class="panel-subtitle">Upload multiple files up to 10MB each. Supported: Images, PDFs, Zip files, Documents.</p>
+        
+        <!-- Login required notice (shown when not logged in) -->
+        <div class="login-notice" id="login-notice">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          <span><a href="/login.html">Login</a> to upload and manage files</span>
+        </div>
+
+        <!-- Dropzone -->
+        <div class="dropzone-container">
+          <div class="dropzone disabled" id="dropzone">
+            <div class="dropzone-icon-wrapper">
+              <svg viewBox="0 0 24 24">
+                <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+              </svg>
+            </div>
+            <div class="dropzone-text">Drag & drop files here</div>
+            <div class="dropzone-hint">or click to browse from device</div>
+          </div>
+          <input type="file" id="file-input" class="file-input" multiple>
+        </div>
+
+        <!-- Upload Queue Section -->
+        <div class="queue-section" id="queue-section" style="display: none;">
+          <div class="queue-title">
+            <span>Upload Queue</span>
+            <span id="queue-count">(0 files)</span>
+          </div>
+          <div class="queue-list" id="queue-list">
+            <!-- Queue items dynamically injected -->
+          </div>
+          
+          <button class="upload-action-btn" id="upload-btn">
+            <svg style="width:16px; height:16px; fill:currentColor" viewBox="0 0 24 24">
+              <path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/>
+            </svg>
+            Upload to GridFS
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT COL: STORAGE / FILES -->
+      <div class="storage-panel glass-card">
+        <div class="storage-header">
+          <h2 class="panel-title" style="margin-bottom:0">All Stored Files</h2>
+          <div class="storage-controls">
+            <div class="search-box">
+              <div class="search-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                </svg>
+              </div>
+              <input type="text" class="search-input" id="search-input" placeholder="Search files...">
+            </div>
+            <div class="filter-chips" id="filter-chips">
+              <button class="filter-chip active" data-type="all">All</button>
+              <button class="filter-chip" data-type="image">Images</button>
+              <button class="filter-chip" data-type="document">Docs</button>
+              <button class="filter-chip" data-type="archive">Archives</button>
+              <button class="filter-chip" data-type="text">Text</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Files list / grid -->
+        <div class="files-grid-wrapper">
+          <!-- Loading state -->
+          <div class="loading-overlay" id="loading-overlay" style="display: none;">
+            <div class="spinner"></div>
+            <span>Fetching files from GridFS...</span>
+          </div>
+
+          <!-- Empty state -->
+          <div class="empty-state" id="empty-state" style="display: none;">
+            <div class="empty-icon-wrapper">
+              <svg viewBox="0 0 24 24">
+                <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>
+              </svg>
+            </div>
+            <div class="empty-title">Your storage is empty</div>
+            <div class="empty-desc">Upload files using the drag-and-drop panel on the left.</div>
+          </div>
+
+          <!-- The Grid -->
+          <div class="files-grid" id="files-grid">
+            <!-- Files dynamically loaded here -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL FOR PREVIEWS -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close">
+        <svg viewBox="0 0 24 24">
+          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+        </svg>
+        Close Preview
+      </button>
+      <div class="modal-media-wrapper" id="modal-media-wrapper">
+        <!-- Live preview content inserted here -->
+      </div>
+      <div class="modal-file-info">
+        <span class="modal-filename" id="modal-filename">filename.png</span>
+        <span class="modal-filesize" id="modal-filesize">2.4 MB</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    const API_BASE = '/api';
+
+    // Redirect to login if not authenticated
+    if (!localStorage.getItem('cloudbox_token')) {
+      window.location.href = '/login.html';
+    }
+    
+    // DOM Elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    const queueSection = document.getElementById('queue-section');
+    const queueList = document.getElementById('queue-list');
+    const queueCount = document.getElementById('queue-count');
+    const uploadBtn = document.getElementById('upload-btn');
+    const searchInput = document.getElementById('search-input');
+    const filesGrid = document.getElementById('files-grid');
+    const loadingOverlay = document.getElementById('loading-overlay');
+    const emptyState = document.getElementById('empty-state');
+    const loginNotice = document.getElementById('login-notice');
+    
+    // Modal Elements
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalClose = document.getElementById('modal-close');
+    const modalMediaWrapper = document.getElementById('modal-media-wrapper');
+    const modalFilename = document.getElementById('modal-filename');
+    const modalFilesize = document.getElementById('modal-filesize');
+
+    // Auth Elements
+    const authSection = document.getElementById('auth-section');
+
+    // State Variables
+    let selectedFiles = [];
+    let existingFiles = [];
+    let currentAuthMode = 'login'; // 'login' or 'register'
+    let authToken = localStorage.getItem('cloudbox_token') || null;
+    let currentUser = JSON.parse(localStorage.getItem('cloudbox_user') || 'null');
+    let activeFilter = 'all';
+
+    // ============================================
+    // AUTH MANAGEMENT
+    // ============================================
+    function updateAuthUI() {
+      if (authToken && currentUser) {
+        // Logged in state
+        const initials = currentUser.name
+          .split(' ')
+          .map(w => w[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2);
+
+        authSection.innerHTML = `
+          <div class="user-badge" onclick="openProfileModal()" style="cursor: pointer;" title="View Profile Info">
+            <div class="user-avatar">${initials}</div>
+            <span>${currentUser.name}</span>
+          </div>
+          <button class="auth-btn auth-btn-logout" onclick="logout()">Logout</button>
+        `;
+
+        // Enable upload
+        dropzone.classList.remove('disabled');
+        loginNotice.style.display = 'none';
+      } else {
+        // Logged out state
+        authSection.innerHTML = `
+          <a class="auth-btn auth-btn-login" href="/login.html" style="text-decoration: none; display: inline-block; line-height: 1.2;">Login</a>
+        `;
+
+        // Disable upload
+        dropzone.classList.add('disabled');
+        loginNotice.style.display = 'flex';
+      }
+    }
+
+    async function openProfileModal() {
+      if (!currentUser) return;
+      document.getElementById('profile-name').textContent = currentUser.name;
+      document.getElementById('profile-email').textContent = currentUser.email;
+      document.getElementById('profile-joined').textContent = 'Loading...';
+      document.getElementById('profile-overlay').classList.add('active');
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/profile`, {
+          headers: { 'Authorization': `Bearer ${authToken}` },
+        });
+        const data = await res.json();
+        if (data.success && data.user) {
+          document.getElementById('profile-name').textContent = data.user.name;
+          document.getElementById('profile-email').textContent = data.user.email;
+          if (data.user.createdAt) {
+            const date = new Date(data.user.createdAt);
+            document.getElementById('profile-joined').textContent = date.toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            });
+          } else {
+            document.getElementById('profile-joined').textContent = 'N/A';
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching profile:', err);
+        document.getElementById('profile-joined').textContent = 'N/A';
+      }
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profile-overlay').classList.remove('active');
+    }
+
+    document.getElementById('profile-close-btn').addEventListener('click', closeProfileModal);
+    document.getElementById('profile-overlay').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('profile-overlay')) closeProfileModal();
+    });
+
+    function logout() {
+      authToken = null;
+      currentUser = null;
+      localStorage.removeItem('cloudbox_token');
+      localStorage.removeItem('cloudbox_user');
+      selectedFiles = [];
+      window.location.href = '/login.html';
+    }
+
+    // ============================================
+    // TOAST NOTIFICATIONS
+    // ============================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      
+      let icon = '';
+      if (type === 'success') {
+        icon = `<svg style="width:16px; height:16px; fill:var(--accent-emerald)" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`;
+      } else if (type === 'error') {
+        icon = `<svg style="width:16px; height:16px; fill:var(--accent-rose)" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>`;
+      } else {
+        icon = `<svg style="width:16px; height:16px; fill:var(--accent-amber)" viewBox="0 0 24 24"><path d="M12 5.99L19.53 19H4.47L12 5.99M12 2L1 21h22L12 2zm1 14h-2v2h2v-2zm0-6h-2v4h2v-4z"/></svg>`;
+      }
+
+      toast.innerHTML = `
+        ${icon}
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      
+      // Animate in
+      setTimeout(() => toast.classList.add('visible'), 50);
+      
+      // Auto destroy
+      setTimeout(() => {
+        toast.classList.remove('visible');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // ============================================
+    // FILE ICON SELECTOR
+    // ============================================
+    function getFileIcon(mimetype) {
+      if (!mimetype) return '📄';
+      if (mimetype.startsWith('image/')) return '🖼️';
+      if (mimetype === 'application/pdf') return '📕';
+      if (mimetype.includes('zip') || mimetype.includes('tar') || mimetype.includes('compressed')) return '📦';
+      if (mimetype.includes('word') || mimetype.includes('officedocument.word')) return '📘';
+      if (mimetype.includes('excel') || mimetype.includes('spreadsheet')) return '🟢';
+      if (mimetype.includes('powerpoint') || mimetype.includes('presentation')) return '📙';
+      if (mimetype.startsWith('text/')) return '📝';
+      return '📄';
+    }
+
+    // Format bytes utility
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // ============================================
+    // DRAG AND DROP HANDLERS
+    // ============================================
+    dropzone.addEventListener('click', () => {
+      if (!authToken) {
+        openAuthModal('login');
+        return;
+      }
+      fileInput.click();
+    });
+    
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        if (!authToken) return;
+        dropzone.classList.add('dragover');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      }, false);
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      if (!authToken) {
+        showToast('Please login to upload files.', 'warning');
+        openAuthModal('login');
+        return;
+      }
+      const dt = e.dataTransfer;
+      const files = Array.from(dt.files);
+      handleFiles(files);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      handleFiles(files);
+    });
+
+    // Handle incoming selected files
+    function handleFiles(files) {
+      // Validate limit of files per upload batch
+      if (selectedFiles.length + files.length > 5) {
+        showToast('You can upload a maximum of 5 files in a single batch.', 'warning');
+        files = files.slice(0, 5 - selectedFiles.length);
+      }
+
+      files.forEach(file => {
+        // Validate max size 10MB
+        if (file.size > 10485760) {
+          showToast(`File "${file.name}" exceeds 10MB limit.`, 'error');
+          return;
+        }
+
+        // Avoid adding duplicate file in same select batch
+        if (selectedFiles.some(f => f.name === file.name && f.size === file.size)) {
+          return;
+        }
+
+        selectedFiles.push(file);
+      });
+
+      updateQueueUI();
+    }
+
+    // ============================================
+    // QUEUE MANAGEMENT
+    // ============================================
+    function updateQueueUI() {
+      if (selectedFiles.length === 0) {
+        queueSection.style.display = 'none';
+        return;
+      }
+
+      queueSection.style.display = 'block';
+      queueCount.textContent = `(${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''})`;
+      queueList.innerHTML = '';
+
+      selectedFiles.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'queue-item';
+        item.id = `queue-item-${index}`;
+
+        item.innerHTML = `
+          <div class="queue-item-meta">
+            <div class="queue-item-name-group">
+              <div class="queue-item-icon">
+                <span style="font-size:14px">${getFileIcon(file.type)}</span>
+              </div>
+              <div style="min-width: 0">
+                <div class="queue-item-name" title="${file.name}">${file.name}</div>
+                <div class="queue-item-size">${formatBytes(file.size)}</div>
+              </div>
+            </div>
+            <button class="queue-item-cancel" onclick="removeQueueItem(${index})">
+              <svg viewBox="0 0 24 24">
+                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="progress-block" id="progress-block-${index}" style="display:none">
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="progress-bar-${index}"></div>
+            </div>
+            <div class="progress-status">
+              <span id="progress-label-${index}">Pending...</span>
+              <span class="progress-percent" id="progress-percent-${index}">0%</span>
+            </div>
+          </div>
+        `;
+        queueList.appendChild(item);
+      });
+    }
+
+    function removeQueueItem(index) {
+      selectedFiles.splice(index, 1);
+      updateQueueUI();
+    }
+
+    // ============================================
+    // UPLOAD EXECUTION (with JWT token)
+    // ============================================
+    uploadBtn.addEventListener('click', async () => {
+      if (selectedFiles.length === 0) return;
+
+      if (!authToken) {
+        showToast('Please login to upload files.', 'warning');
+        openAuthModal('login');
+        return;
+      }
+
+      uploadBtn.disabled = true;
+      let uploadSuccessCount = 0;
+
+      // Upload files in parallel, showing custom progress bars
+      const promises = selectedFiles.map((file, index) => {
+        const progressBlock = document.getElementById(`progress-block-${index}`);
+        const progressBar = document.getElementById(`progress-bar-${index}`);
+        const progressLabel = document.getElementById(`progress-label-${index}`);
+        const progressPercent = document.getElementById(`progress-percent-${index}`);
+        
+        progressBlock.style.display = 'block';
+        progressLabel.textContent = 'Uploading...';
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        return new Promise((resolve) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', `${API_BASE}/upload`, true);
+
+          // Attach JWT token
+          xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
+
+          // Upload progress listener
+          xhr.upload.addEventListener('progress', (e) => {
+            if (e.lengthComputable) {
+              const percent = Math.round((e.loaded / e.total) * 100);
+              progressBar.style.width = `${percent}%`;
+              progressPercent.textContent = `${percent}%`;
+            }
+          });
+
+          // Response state changes
+          xhr.onreadystatechange = () => {
+            if (xhr.readyState === XMLHttpRequest.DONE) {
+              if (xhr.status === 201) {
+                const response = JSON.parse(xhr.responseText);
+                progressBar.style.width = '100%';
+                progressPercent.textContent = '100%';
+                progressBar.style.background = 'var(--accent-emerald)';
+                progressLabel.textContent = 'Completed';
+                progressLabel.style.color = 'var(--accent-emerald)';
+                uploadSuccessCount++;
+                resolve({ success: true, file: response.file });
+              } else {
+                let errMsg = 'Upload failed';
+                try {
+                  const errorRes = JSON.parse(xhr.responseText);
+                  errMsg = errorRes.error?.message || errMsg;
+
+                  // If 401, token might be expired
+                  if (xhr.status === 401) {
+                    logout();
+                    showToast('Session expired. Please login again.', 'error');
+                  }
+                } catch(e) {}
+                
+                progressBar.style.width = '100%';
+                progressBar.style.background = 'var(--accent-rose)';
+                progressPercent.textContent = 'Error';
+                progressPercent.style.color = 'var(--accent-rose)';
+                progressLabel.textContent = errMsg;
+                progressLabel.style.color = 'var(--accent-rose)';
+                resolve({ success: false, name: file.name, error: errMsg });
+              }
+            }
+          };
+
+          xhr.send(formData);
+        });
+      });
+
+      const results = await Promise.all(promises);
+
+      // Feedback to user
+      const failures = results.filter(r => !r.success);
+      if (failures.length === 0) {
+        showToast(`Successfully uploaded all ${selectedFiles.length} file(s)!`, 'success');
+        selectedFiles = [];
+        updateQueueUI();
+        fetchFiles(); // Refresh DB list
+      } else {
+        showToast(`Uploaded ${uploadSuccessCount} file(s). ${failures.length} failed.`, 'error');
+        // Filter out successful, leave failures in queue for retry/fixing
+        selectedFiles = selectedFiles.filter((_, idx) => !results[idx].success);
+        
+        // Wait 3s to let the user see status before resetting queue
+        setTimeout(() => {
+          updateQueueUI();
+          fetchFiles();
+        }, 3000);
+      }
+
+      uploadBtn.disabled = false;
+    });
+
+    // ============================================
+    // API CALLS: LIST, DELETE, DOWNLOAD
+    // ============================================
+    async function fetchFiles() {
+      loadingOverlay.style.display = 'flex';
+      filesGrid.style.display = 'none';
+      emptyState.style.display = 'none';
+
+      try {
+        // Build query string for server-side filtering
+        const params = new URLSearchParams();
+        const searchQuery = searchInput.value.trim();
+        if (searchQuery) params.set('search', searchQuery);
+        if (activeFilter !== 'all') params.set('type', activeFilter);
+
+        const queryString = params.toString();
+        const url = `${API_BASE}/files${queryString ? '?' + queryString : ''}`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.success) {
+          existingFiles = data.files;
+          renderFilesList(existingFiles);
+        } else {
+          showToast('Failed to fetch files.', 'error');
+        }
+      } catch (err) {
+        showToast('Network error while retrieving files.', 'error');
+      } finally {
+        loadingOverlay.style.display = 'none';
+      }
+    }
+
+    function renderFilesList(files) {
+      filesGrid.innerHTML = '';
+
+      if (files.length === 0) {
+        emptyState.style.display = 'flex';
+        filesGrid.style.display = 'none';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      filesGrid.style.display = 'grid';
+
+      files.forEach(file => {
+        const card = document.createElement('div');
+        card.className = 'file-card';
+
+        // Check if image for preview
+        const isImage = file.contentType.startsWith('image/');
+        const isPDF = file.contentType === 'application/pdf';
+        
+        let previewHTML = '';
+        if (isImage) {
+          previewHTML = `<img src="${API_BASE}/files/render/${file.id}" alt="${file.originalName}" loading="lazy">`;
+        } else {
+          previewHTML = `
+            <div class="file-icon-lg">
+              <span style="font-size:36px">${getFileIcon(file.contentType)}</span>
+            </div>
+          `;
+        }
+
+        const dateStr = new Date(file.uploadDate).toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+
+        // Show delete button only if logged in
+        const deleteBtn = authToken ? `
+          <button class="action-btn btn-delete" title="Delete file" onclick="deleteFile('${file.id}')">
+            <svg viewBox="0 0 24 24">
+              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+            </svg>
+          </button>
+        ` : '';
+
+        card.innerHTML = `
+          <div class="file-card-preview" onclick="openPreview('${file.id}', '${file.originalName}', '${file.contentType}', '${file.sizeFormatted}')">
+            ${previewHTML}
+          </div>
+          <div class="file-card-info">
+            <div class="file-card-name" onclick="openPreview('${file.id}', '${file.originalName}', '${file.contentType}', '${file.sizeFormatted}')" title="${file.originalName}">
+              ${file.originalName}
+            </div>
+            <div class="file-card-footer">
+              <span class="file-card-meta">${file.sizeFormatted} • ${dateStr}</span>
+              <div class="file-card-actions">
+                <a href="${API_BASE}/files/download/${file.id}" class="action-btn" title="Download file">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
+                  </svg>
+                </a>
+                <button class="action-btn" title="Copy public link" onclick="copyLink('${file.id}')">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>
+                  </svg>
+                </button>
+                ${deleteBtn}
+              </div>
+            </div>
+          </div>
+        `;
+        filesGrid.appendChild(card);
+      });
+    }
+
+    // Delete a file (with auth token)
+    async function deleteFile(id) {
+      if (!confirm('Are you sure you want to permanently delete this file?')) return;
+
+      if (!authToken) {
+        showToast('Please login to delete files.', 'warning');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/files/${id}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${authToken}`,
+          },
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          showToast('File deleted successfully.', 'success');
+          // Fast UI update without full reload
+          existingFiles = existingFiles.filter(f => f.id !== id);
+          renderFilesList(existingFiles);
+        } else {
+          if (res.status === 401) {
+            logout();
+            showToast('Session expired. Please login again.', 'error');
+          } else {
+            showToast(data.error?.message || 'Failed to delete file.', 'error');
+          }
+        }
+      } catch (err) {
+        showToast('Network error while deleting file.', 'error');
+      }
+    }
+
+    // Copy public download link to clipboard
+    function copyLink(id) {
+      const fullUrl = `${window.location.origin}${API_BASE}/files/download/${id}`;
+      navigator.clipboard.writeText(fullUrl).then(() => {
+        showToast('Download link copied to clipboard!', 'success');
+      }).catch(() => {
+        showToast('Failed to copy link.', 'error');
+      });
+    }
+
+    // ============================================
+    // SEARCH & FILTER (Server-Side)
+    // ============================================
+    let searchDebounce = null;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => {
+        fetchFiles();
+      }, 400);
+    });
+
+    // Filter chips
+    document.getElementById('filter-chips').addEventListener('click', (e) => {
+      const chip = e.target.closest('.filter-chip');
+      if (!chip) return;
+
+      // Update active state
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+
+      activeFilter = chip.dataset.type;
+      fetchFiles();
+    });
+
+    // ============================================
+    // PREVIEW MODAL LOGIC
+    // ============================================
+    function openPreview(id, filename, contentType, size) {
+      modalFilename.textContent = filename;
+      modalFilesize.textContent = size;
+      modalMediaWrapper.innerHTML = '';
+
+      const isImage = contentType.startsWith('image/');
+      const isPDF = contentType === 'application/pdf';
+      const isText = contentType.startsWith('text/');
+
+      if (isImage) {
+        const img = document.createElement('img');
+        img.src = `${API_BASE}/files/render/${id}`;
+        img.alt = filename;
+        modalMediaWrapper.appendChild(img);
+      } else if (isPDF) {
+        const iframe = document.createElement('iframe');
+        iframe.src = `${API_BASE}/files/render/${id}#toolbar=0`;
+        modalMediaWrapper.appendChild(iframe);
+      } else {
+        // Fallback for non-renderable documents, show file info block
+        modalMediaWrapper.innerHTML = `
+          <div style="text-align: center; padding: 40px;">
+            <span style="font-size: 64px; display: block; margin-bottom: 20px;">
+              ${getFileIcon(contentType)}
+            </span>
+            <p style="font-size: 16px; color: var(--text-main); margin-bottom: 24px;">
+              This file type (${contentType}) cannot be previewed in the browser.
+            </p>
+            <a href="${API_BASE}/files/download/${id}" class="upload-action-btn" style="display:inline-flex; width:auto; margin-top:0">
+              Download ${formatBytes(size)}
+            </a>
+          </div>
+        `;
+      }
+
+      modalOverlay.classList.add('active');
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove('active');
+      // Delay cleaning innerHTML to let transition complete
+      setTimeout(() => {
+        modalMediaWrapper.innerHTML = '';
+      }, 300);
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    // Esc key closes modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (modalOverlay.classList.contains('active')) closeModal();
+        if (authOverlay.classList.contains('active')) closeAuthModal();
+      }
+    });
+
+    // ============================================
+    // INITIALIZATION
+    // ============================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAuthUI();
+      fetchFiles();
+    });
+  </script>
+</body>
+</html>
