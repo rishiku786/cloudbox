@@ -46,31 +46,31 @@ router.post(
 /**
  * @route   GET /api/files
  * @desc    Get all uploaded files (supports search, filter, sort)
- * @access  Public
+ * @access  Private
  */
-router.get('/files', getAllFiles);
+router.get('/files', protect, getAllFiles);
 
 /**
  * @route   GET /api/files/download/:id
  * @desc    Download a file by ID
- * @access  Public
+ * @access  Private
  * @note    This route MUST be before /files/:id to avoid route conflict
  */
-router.get('/files/download/:id', downloadFile);
+router.get('/files/download/:id', protect, downloadFile);
 
 /**
  * @route   GET /api/files/render/:id
  * @desc    Render/display a file inline (images, PDFs)
- * @access  Public
+ * @access  Private
  */
-router.get('/files/render/:id', renderFile);
+router.get('/files/render/:id', protect, renderFile);
 
 /**
  * @route   GET /api/files/:id
  * @desc    Get single file info by ID
- * @access  Public
+ * @access  Private
  */
-router.get('/files/:id', getFileById);
+router.get('/files/:id', protect, getFileById);
 
 /**
  * @route   DELETE /api/files/:id

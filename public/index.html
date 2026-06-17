@@ -1908,7 +1908,11 @@
         const queryString = params.toString();
         const url = `${API_BASE}/files${queryString ? '?' + queryString : ''}`;
 
-        const res = await fetch(url);
+        const res = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${authToken}`
+          }
+        });
         const data = await res.json();
 
         if (data.success) {
@@ -1946,7 +1950,7 @@
         
         let previewHTML = '';
         if (isImage) {
-          previewHTML = `<img src="${API_BASE}/files/render/${file.id}" alt="${file.originalName}" loading="lazy">`;
+          previewHTML = `<img src="${API_BASE}/files/render/${file.id}?token=${authToken}" alt="${file.originalName}" loading="lazy">`;
         } else {
           previewHTML = `
             <div class="file-icon-lg">
@@ -1981,12 +1985,12 @@
             <div class="file-card-footer">
               <span class="file-card-meta">${file.sizeFormatted} • ${dateStr}</span>
               <div class="file-card-actions">
-                <a href="${API_BASE}/files/download/${file.id}" class="action-btn" title="Download file">
+                <a href="${API_BASE}/files/download/${file.id}?token=${authToken}" class="action-btn" title="Download file">
                   <svg viewBox="0 0 24 24">
                     <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
                   </svg>
                 </a>
-                <button class="action-btn" title="Copy public link" onclick="copyLink('${file.id}')">
+                <button class="action-btn" title="Copy link" onclick="copyLink('${file.id}')">
                   <svg viewBox="0 0 24 24">
                     <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>
                   </svg>
@@ -2036,9 +2040,9 @@
       }
     }
 
-    // Copy public download link to clipboard
+    // Copy download link to clipboard
     function copyLink(id) {
-      const fullUrl = `${window.location.origin}${API_BASE}/files/download/${id}`;
+      const fullUrl = `${window.location.origin}${API_BASE}/files/download/${id}?token=${authToken}`;
       navigator.clipboard.writeText(fullUrl).then(() => {
         showToast('Download link copied to clipboard!', 'success');
       }).catch(() => {
@@ -2084,12 +2088,12 @@
 
       if (isImage) {
         const img = document.createElement('img');
-        img.src = `${API_BASE}/files/render/${id}`;
+        img.src = `${API_BASE}/files/render/${id}?token=${authToken}`;
         img.alt = filename;
         modalMediaWrapper.appendChild(img);
       } else if (isPDF) {
         const iframe = document.createElement('iframe');
-        iframe.src = `${API_BASE}/files/render/${id}#toolbar=0`;
+        iframe.src = `${API_BASE}/files/render/${id}?token=${authToken}#toolbar=0`;
         modalMediaWrapper.appendChild(iframe);
       } else {
         // Fallback for non-renderable documents, show file info block
@@ -2101,7 +2105,7 @@
             <p style="font-size: 16px; color: var(--text-main); margin-bottom: 24px;">
               This file type (${contentType}) cannot be previewed in the browser.
             </p>
-            <a href="${API_BASE}/files/download/${id}" class="upload-action-btn" style="display:inline-flex; width:auto; margin-top:0">
+            <a href="${API_BASE}/files/download/${id}?token=${authToken}" class="upload-action-btn" style="display:inline-flex; width:auto; margin-top:0">
               Download ${formatBytes(size)}
             </a>
           </div>

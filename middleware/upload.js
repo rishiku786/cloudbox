@@ -68,6 +68,7 @@ class GridFSCustomStorage {
         encoding: file.encoding,
         mimetype: file.mimetype,
         uploadedBy: req.user ? req.user.name : (req.body.uploadedBy || 'anonymous'),
+        userId: req.user ? req.user._id.toString() : null,
       };
 
       const uploadStream = bucket.openUploadStream(filename, {

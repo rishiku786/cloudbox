@@ -149,6 +149,22 @@ const getAllFiles = async (req, res, next) => {
     // Build GridFS filter
     const filter = {};
 
+    // Filter by user ID (ownership check)
+    if (req.user) {
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { 'metadata.userId': req.user._id.toString() },
+          {
+            $and: [
+              { 'metadata.userId': { $exists: false } },
+              { 'metadata.uploadedBy': req.user.name }
+            ]
+          }
+        ]
+      });
+    }
+
     // Search by filename (case-insensitive regex)
     if (search) {
       filter.$or = [
@@ -247,9 +263,27 @@ const getFileById = async (req, res, next) => {
       });
     }
 
+    const file = files[0];
+
+    // Verify ownership
+    const isOwner = req.user && (
+      (file.metadata?.userId && file.metadata.userId === req.user._id.toString()) ||
+      (!file.metadata?.userId && file.metadata?.uploadedBy === req.user.name)
+    );
+
+    if (!isOwner) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          type: 'AUTH_ERROR',
+          message: 'Access denied. You do not have permission to access this file.',
+        },
+      });
+    }
+
     res.status(200).json({
       success: true,
-      file: formatFileInfo(files[0]),
+      file: formatFileInfo(file),
     });
   } catch (error) {
     next(error);
@@ -288,6 +322,23 @@ const downloadFile = async (req, res, next) => {
     }
 
     const file = files[0];
+
+    // Verify ownership
+    const isOwner = req.user && (
+      (file.metadata?.userId && file.metadata.userId === req.user._id.toString()) ||
+      (!file.metadata?.userId && file.metadata?.uploadedBy === req.user.name)
+    );
+
+    if (!isOwner) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          type: 'AUTH_ERROR',
+          message: 'Access denied. You do not have permission to access this file.',
+        },
+      });
+    }
+
     const contentType = file.contentType || file.metadata?.mimetype || 'application/octet-stream';
     const originalName = file.metadata?.originalName || file.filename;
 
@@ -351,6 +402,23 @@ const renderFile = async (req, res, next) => {
     }
 
     const file = files[0];
+
+    // Verify ownership
+    const isOwner = req.user && (
+      (file.metadata?.userId && file.metadata.userId === req.user._id.toString()) ||
+      (!file.metadata?.userId && file.metadata?.uploadedBy === req.user.name)
+    );
+
+    if (!isOwner) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          type: 'AUTH_ERROR',
+          message: 'Access denied. You do not have permission to access this file.',
+        },
+      });
+    }
+
     const contentType = file.contentType || file.metadata?.mimetype || 'application/octet-stream';
 
     // Set inline disposition for rendering in browser
@@ -410,7 +478,25 @@ const deleteFile = async (req, res, next) => {
       });
     }
 
-    const deletedFile = formatFileInfo(files[0]);
+    const file = files[0];
+
+    // Verify ownership
+    const isOwner = req.user && (
+      (file.metadata?.userId && file.metadata.userId === req.user._id.toString()) ||
+      (!file.metadata?.userId && file.metadata?.uploadedBy === req.user.name)
+    );
+
+    if (!isOwner) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          type: 'AUTH_ERROR',
+          message: 'Access denied. You do not have permission to delete this file.',
+        },
+      });
+    }
+
+    const deletedFile = formatFileInfo(file);
 
     // Delete from GridFS (removes both .files and .chunks entries)
     await bucket.delete(new mongoose.Types.ObjectId(req.params.id));
